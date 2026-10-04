@@ -178,7 +178,7 @@ export default function ColorBends({
             alpha: true
         });
         rendererRef.current = renderer;
-        (renderer as any).outputColorSpace = (THREE as any).SRGBColorSpace;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setClearColor(0x000000, transparent ? 0 : 1);
         renderer.domElement.style.width = '100%';
@@ -226,7 +226,19 @@ export default function ColorBends({
         };
         rafRef.current = requestAnimationFrame(loop);
 
+        const visibilityObserver = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting && rafRef.current === null) {
+                clock.getDelta();
+                rafRef.current = requestAnimationFrame(loop);
+            } else if (!entry.isIntersecting && rafRef.current !== null) {
+                cancelAnimationFrame(rafRef.current);
+                rafRef.current = null;
+            }
+        });
+        visibilityObserver.observe(container);
+
         return () => {
+            visibilityObserver.disconnect();
             if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
             if (resizeObserverRef.current) resizeObserverRef.current.disconnect();
             else (window as Window).removeEventListener('resize', handleResize);
@@ -300,9 +312,9 @@ export default function ColorBends({
             pointerTargetRef.current.set(x, y);
         };
 
-        container.addEventListener('pointermove', handlePointerMove);
+        window.addEventListener('pointermove', handlePointerMove, { passive: true });
         return () => {
-            container.removeEventListener('pointermove', handlePointerMove);
+            window.removeEventListener('pointermove', handlePointerMove);
         };
     }, []);
 

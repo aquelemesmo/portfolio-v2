@@ -1,15 +1,65 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-accent: #00b2ff;
+  --color-accent-soft: #61dafb;
+  --color-accent-deep: #0080ff;
+
+  --animate-marquee: marquee 60s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0%);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 :root {
   background: #090909;
+  color-scheme: dark;
+}
+
+body {
+  @apply font-sans text-zinc-100 antialiased;
+}
+
+::selection {
+  background: rgb(0 178 255 / 0.35);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 3px;
 }
 
 .blur-y {
-  mask-image: linear-gradient(to bottom, black, transparent);
+  mask-image: linear-gradient(to bottom, black 35%, transparent);
+}
+
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+.modal-frame-landscape {
+  width: min(100%, 72rem, calc((100svh - 11rem) * 16 / 9));
+  aspect-ratio: 16 / 9;
+}
+
+.modal-frame-portrait {
+  width: min(100%, 26rem, calc((100svh - 11rem) * 9 / 16));
+  aspect-ratio: 9 / 16;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -21,15 +71,12 @@ html {
   scrollbar-width: none; /* Firefox */
 }
 
-@keyframes carousel {
-  from {
-    transform: translateX(0%);
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-  to {
-    transform: translateX(-50%);
-  }
-}
 
-.animate-carousel {
-  animation: carousel 2s linear infinite;
+  .animate-marquee {
+    animation: none;
+  }
 }

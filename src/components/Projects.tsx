@@ -1,65 +1,142 @@
-import type {ProjectType} from "../types/ProjectType.tsx";
-import {useState} from "react";
-import ProjectModal, {type ModalPage} from "./Modal.tsx";
+import {useRef, useState} from "react";
+import {AnimatePresence, motion, type Variants} from "framer-motion";
+import clsx from "clsx";
+import type {ProjectCategory, ProjectType} from "../types/ProjectType.tsx";
+import {categoryOrder, projects} from "../data/projects.ts";
+import {useLanguage} from "../i18n/LanguageContext.ts";
+import type {Dictionary} from "../i18n/translations.ts";
+import Eyebrow from "./Eyebrow.tsx";
+import ProjectCard from "./ProjectCard.tsx";
+import Reveal from "./Reveal.tsx";
 
-const projects: ProjectType[] = [
-    {category: "Minecraft Server", title: "ComplexoCraft", image: "/png/project/complexocraft.png", gifs: ["/gif/project/complexocraft/gif-1.gif", "/gif/project/complexocraft/gif-2.gif", "/gif/project/complexocraft/gif-3.gif", "/gif/project/complexocraft/gif-4.gif"]},
-    {category: "Minecraft Server", title: "RedeSoul", image: "/png/project/redesoul.png", gifs: ["/gif/project/redesoul/gif-1.gif", "/gif/project/redesoul/gif-2.gif", "/gif/project/redesoul/gif-3.gif", "/gif/project/redesoul/gif-4.gif", "/gif/project/redesoul/gif-5.gif", "/gif/project/redesoul/gif-6.gif"]},
-    {category: "Minecraft Server", title: "RedeInsanos", image: "/png/project/redeinsanos.png", gifs: ["/gif/project/redeinsanos/gif-1.gif", "/gif/project/redeinsanos/gif-2.gif", "/gif/project/redeinsanos/gif-3.gif", "/gif/project/redeinsanos/gif-4.gif", "/gif/project/redeinsanos/gif-5.gif", "/gif/project/redeinsanos/gif-6.gif"]},
-    {category: "Minecraft Server", title: "BedWars", image: "/png/project/bedwars.png", media: ["/png/project/video/bedwars.mp4"]},
-    {category: "Minecraft Server", title: "CandySMP", image: "/png/project/candysmp.png", media: ["/png/project/video/candysmp1.mp4", "/png/project/video/candysmp2.mp4", "/png/project/video/candysmp3.mp4", "/png/project/video/candysmp4.mp4", "/png/project/video/candysmp5.mp4", "/png/project/video/candysmp6.mp4"]},
-    {category: "Video Editor", title: "EcoStudios", image: "/png/project/ecostudios.png", links: ["https://www.instagram.com/reel/DaX4kS0xUiu/?utm_source=ig_web_button_share_sheet&igsh=MzRlODBiNWFlZA==", "https://www.instagram.com/reel/DaVhc1Wxg5_/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA==", "https://www.instagram.com/reel/DaNyIf9xb-i/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA==", "https://www.instagram.com/reel/DaLWgIRRE02/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA==", "https://www.instagram.com/reel/DaIoc72x4HC/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA=="]},
-    {category: "Video Editor", title: "TheKingJohn_", image: "/png/project/thekingjohn1.png", links: ["https://www.youtube.com/watch?v=oAlt1H-wLVY", "https://www.youtube.com/watch?v=u0k1n-BupHM&t=5s", "https://www.youtube.com/watch?v=CGbjLkFPtJQ&t=167s"]},
-    {category: "Video Editor", title: "WesleyJK", image: "/png/project/wesleyjk.png", links: ["https://www.youtube.com/watch?v=6k5eDs-2oII&t=28s", "https://www.youtube.com/watch?v=6bBmpillb7s"]},
-    {category: "Video Editor", title: "aquelejack", image: "/png/project/aquelejack.png", links: ["https://www.youtube.com/watch?v=oThDQroSEkY&t=1s", "https://youtu.be/Q8MZkn9G9wo?si=WXCg5dPmM7wZV0Xc", "https://youtu.be/lMK_fyApFMg?si=cfVhbq_oVuQF_VNL", "https://youtu.be/MKD16TvAwco?si=ASSrkUgNGqVpTvmL", "https://youtu.be/xUjSEDPwLf8?si=8zXGXQAL6Z0jRG3X", "https://youtu.be/9hUp6xEqnK8?si=NAcPTBPsp4cWx5ih", "https://youtu.be/s8I_pBxwwhY?si=dX25znrK7sEWK9Jc", "https://youtu.be/wPKMW5A1_HE?si=ofoRCFs0HaVOD77j", "https://youtu.be/wl8BN-ijE_c?si=c8GPQhwoUJ34jS9K", "https://youtu.be/tqSpokeO3pU?si=-4CpHcblZ-ZfYVqa", "https://youtu.be/yDDvpygbfeA?si=O4vX2TIbHlh62hhX", "https://youtu.be/12x0f9i1J8M?si=Z1jb7f4OAN1PLYaS"]},
-    {category: "Website (Front-End)", title: "Color Gradient", image: "/png/project/color-gradient.png", links: ["https://color-gradient-eight.vercel.app/"]},
-]
+type Filter = "All" | ProjectCategory;
 
 type Props = {
-    activeCategory: string;
+    onOpenProject: (project: ProjectType) => void;
 }
 
-export default function Projects({activeCategory}: Props) {
-    const [selectedPages, setSelectedPages] = useState<ModalPage[] | null>(null);
+const filters: {id: Filter; count: number}[] = [
+    {id: "All", count: projects.length},
+    ...categoryOrder
+        .map((category) => ({id: category, count: projects.filter((project) => project.category === category).length}))
+        .filter((filter) => filter.count > 0),
+];
 
-    const filteredProjects = activeCategory === "All" ? projects : projects.filter(p => p.category === activeCategory);
+const serviceByCategory: Record<ProjectCategory, keyof Dictionary["about"]["services"]> = {
+    "Minecraft Server": "minecraft",
+    "Website (Front-End)": "web",
+    "Video Editor": "video",
+    "Discord Bot": "discord",
+};
 
-    const getProjectMedia = (project: ProjectType) => [...(project.gifs || []), ...(project.media || [])];
-    const getProjectPages = (project: ProjectType): ModalPage[] => [
-        ...getProjectMedia(project).map((src) => ({
-            type: "media" as const,
-            src,
-            alt: `${project.title} project media`,
-        })),
-        ...(project.links || []).map((src, index) => ({
-            type: "link" as const,
-            src,
-            label: `${project.title} page ${index + 1}`,
-        })),
-    ];
+const gridVariants: Variants = {
+    hidden: {},
+    show: {transition: {staggerChildren: 0.06}},
+    exit: {opacity: 0, y: 8, transition: {duration: 0.2}},
+};
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+export default function Projects({onOpenProject}: Props) {
+    const {t} = useLanguage();
+    const [activeFilter, setActiveFilter] = useState<Filter>("All");
+    const gridRef = useRef<HTMLDivElement>(null);
+
+    const filteredProjects = activeFilter === "All" ? projects : projects.filter((project) => project.category === activeFilter);
+    const featureFirst = filteredProjects.length % 2 === 1;
+
+    const selectFilter = (filter: Filter) => {
+        if (filter === activeFilter) return;
+
+        setActiveFilter(filter);
+
+        if (gridRef.current && gridRef.current.getBoundingClientRect().top < 0) {
+            gridRef.current.scrollIntoView({block: "start"});
+        }
+    }
 
     return (
-        <>
-            <div className="bg-white/5 rounded-2xl max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 p-4 gap-4">
-                {filteredProjects.map((project) => {
-                    const projectPages = getProjectPages(project);
+        <section id="projects" className="relative mx-auto max-w-6xl px-4 pt-24 pb-16 sm:px-6 md:pt-32">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-72 -z-10 mx-auto h-96 max-w-4xl rounded-full bg-accent/10 blur-[120px]"/>
 
-                    return (
-                        <div key={project.title} className="flex flex-col items-center text-center">
-                            <img src={project.image} alt={`${project.title} project preview`} className="rounded-2xl p-2 w-full max-w-xs" />
-                            <div className="my-4 md:my-8 flex flex-wrap justify-center gap-2 px-2">
-                                {projectPages.length > 0 && (
-                                    <button type="button" onClick={() => setSelectedPages(projectPages)} className="border p-1 md:p-2 rounded-full transition-all duration-400 border-[#61DAFB] text-[#61DAFB] hover:bg-[#61DAFB] hover:text-white text-sm md:text-base hover:cursor-pointer">
-                                        View project
+            <Reveal className="max-w-2xl">
+                <Eyebrow>{t.projects.eyebrow}</Eyebrow>
+                <h2 className="mt-5 text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl md:text-6xl">{t.projects.title}</h2>
+                <p className="mt-5 text-pretty text-zinc-400 sm:text-lg">{t.projects.subtitle}</p>
+            </Reveal>
+
+            <Reveal delay={0.1} className="mt-12">
+                <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
+                    <ul aria-label={t.projects.filterLabel} className="lg:sticky lg:top-28">
+                        {filters.map((filter, index) => {
+                            const isActive = filter.id === activeFilter;
+                            const label = filter.id === "All" ? t.projects.all : t.projects.categories[filter.id];
+                            const description = filter.id === "All" ? t.projects.allDescription : t.about.services[serviceByCategory[filter.id]].description;
+
+                            return (
+                                <li key={filter.id}>
+                                    <button
+                                        type="button"
+                                        aria-pressed={isActive}
+                                        onClick={() => selectFilter(filter.id)}
+                                        className="group relative isolate flex w-full items-start gap-5 border-b border-white/5 px-4 py-4 text-left hover:cursor-pointer lg:px-5 lg:py-5"
+                                    >
+                                        {isActive && (
+                                            <motion.span
+                                                layoutId="project-category"
+                                                transition={{type: "spring", bounce: 0.15, duration: 0.5}}
+                                                className="absolute inset-0 -z-10 rounded-2xl bg-linear-to-r from-white/[0.07] to-white/[0.01] ring-1 ring-white/10 ring-inset"
+                                            />
+                                        )}
+
+                                        <span aria-hidden="true" className={clsx("mt-2 hidden w-6 shrink-0 font-mono text-xs transition-colors duration-300 lg:block", isActive ? "text-accent-soft" : "text-zinc-600")}>
+                                            {pad(index + 1)}
+                                        </span>
+
+                                        <span className="min-w-0 flex-1">
+                                            <span className="flex items-center justify-between gap-3">
+                                                <span className={clsx("text-xl font-semibold tracking-tight transition-colors duration-300 lg:text-2xl", isActive ? "text-white" : "text-zinc-400 group-hover:text-zinc-200 lg:text-zinc-500")}>
+                                                    {label}
+                                                </span>
+                                                <span className={clsx("shrink-0 rounded-full px-2 py-0.5 font-mono text-xs transition-colors duration-300", isActive ? "bg-accent/15 text-accent-soft" : "bg-white/5 text-zinc-500")}>
+                                                    {filter.count}
+                                                </span>
+                                            </span>
+                                            <span className={clsx("mt-1.5 text-sm leading-relaxed text-pretty transition-colors duration-300", isActive ? "block text-zinc-400" : "hidden text-zinc-600 lg:block")}>
+                                                {description}
+                                            </span>
+                                        </span>
                                     </button>
-                                )}
-                            </div>
-                        </div>
-                    )
-                })}
-            </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
 
-            {selectedPages && (<ProjectModal pages={selectedPages} onClose={() => setSelectedPages(null)}/>)}
-        </>
+                    <div ref={gridRef} className="scroll-mt-28">
+                        <AnimatePresence mode="wait">
+                            <motion.div
+                                key={activeFilter}
+                                variants={gridVariants}
+                                initial="hidden"
+                                whileInView="show"
+                                exit="exit"
+                                viewport={{once: true, margin: "-80px"}}
+                                className="grid gap-4 sm:grid-cols-2"
+                            >
+                                {filteredProjects.map((project, index) => (
+                                    <ProjectCard
+                                        key={project.title}
+                                        project={project}
+                                        onOpen={onOpenProject}
+                                        large={featureFirst && index === 0}
+                                        showCategory={activeFilter === "All"}
+                                    />
+                                ))}
+                            </motion.div>
+                        </AnimatePresence>
+                    </div>
+                </div>
+            </Reveal>
+        </section>
     );
 }
