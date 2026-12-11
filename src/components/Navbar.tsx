@@ -22,6 +22,7 @@ export default function Navbar() {
     const links = [
         {href: "#projects", label: t.nav.projects},
         {href: "#about", label: t.nav.about},
+        {href: "#contact", label: t.nav.contact},
     ];
 
     return (
@@ -42,7 +43,7 @@ export default function Navbar() {
 
                 <div className="flex items-center gap-1 sm:gap-2">
                     {links.map((link) => (
-                        <a key={link.href} href={link.href} className="rounded-full px-3 py-2 text-sm text-zinc-400 transition-colors hover:text-white">
+                        <a key={link.href} href={link.href} className="rounded-full px-2.5 py-2 text-sm text-zinc-400 transition-colors hover:text-white sm:px-3">
                             {link.label}
                         </a>
                     ))}
