@@ -1,15 +1,15 @@
 export const contactConfig = {
     whatsapp: {
         // Coloque seu número com DDI + DDD, apenas dígitos (ex: "5511999999999")
-        number: "5500000000000",
+        number: "5511956528772",
         // Texto exibido no card de WhatsApp
-        display: "+55 (00) 00000-0000",
+        display: "+55 (11) 95652-8772",
         // Mensagem preenchida automaticamente ao clicar no botão do WhatsApp
         message: "Desejo realizar um serviço!",
     },
     discord: {
         // Seu usuário ou nome do servidor exibido no card do Discord
-        display: "@seu_usuario",
+        display: "@aql_lucas",
         // Opcional: link do seu perfil ou servidor (ex: "https://discord.com/users/SEU_ID").
         // Se ficar vazio (""), clicar no card copia o usuário automaticamente.
         url: "",
